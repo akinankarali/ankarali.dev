@@ -1,0 +1,37 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner() {
+      return request.auth != null
+        && request.auth.token.email == "saimakinankarali@gmail.com"
+        && request.auth.token.email_verified == true;
+    }
+
+    match /portfolio/main {
+      allow read: if true;
+      allow write: if isOwner();
+    }
+
+    // Temporary read-only compatibility for the currently deployed v1 site.
+    // Remove these matches immediately after the v2 Vercel deployment.
+    match /writings/{document=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /bookmarks/{document=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /journeyItems/{document=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
