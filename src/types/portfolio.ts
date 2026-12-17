@@ -32,6 +32,7 @@ export type Experience = {
 
 export type PortfolioContent = {
   version: number;
+  editorialRevision?: number;
   name: string;
   role: string;
   location: string;

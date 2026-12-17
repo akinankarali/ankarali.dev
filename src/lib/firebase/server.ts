@@ -9,25 +9,33 @@ import type { PortfolioContent } from "@/types/portfolio";
 function hasFirebaseConfig() {
   return Boolean(
     firebaseConfig.apiKey &&
-      firebaseConfig.authDomain &&
-      firebaseConfig.projectId &&
-      firebaseConfig.storageBucket,
+    firebaseConfig.authDomain &&
+    firebaseConfig.projectId &&
+    firebaseConfig.storageBucket,
   );
 }
 
-export const getPortfolioContent = cache(async (): Promise<PortfolioContent> => {
-  if (!hasFirebaseConfig()) return seedContent;
+export const getPortfolioContent = cache(
+  async (): Promise<PortfolioContent> => {
+    if (!hasFirebaseConfig()) return seedContent;
 
-  try {
-    const appName = "portfolio-server";
-    const app = getApps().find((candidate) => candidate.name === appName) ?? initializeApp(firebaseConfig, appName);
-    const snapshot = await getDoc(doc(getFirestore(app), "portfolio", "main"));
+    try {
+      const appName = "portfolio-server";
+      const app =
+        getApps().find((candidate) => candidate.name === appName) ??
+        initializeApp(firebaseConfig, appName);
+      const snapshot = await getDoc(
+        doc(getFirestore(app), "portfolio", "main"),
+      );
 
-    if (!snapshot.exists()) return seedContent;
+      if (!snapshot.exists()) return seedContent;
 
-    return normalizePortfolioContent(snapshot.data() as Partial<PortfolioContent>);
-  } catch (error) {
-    console.error("Could not load portfolio content from Firestore.", error);
-    return seedContent;
-  }
-});
+      const fields = snapshot.data();
+      delete fields.updatedAt;
+      return normalizePortfolioContent(fields as Partial<PortfolioContent>);
+    } catch (error) {
+      console.error("Could not load portfolio content from Firestore.", error);
+      return seedContent;
+    }
+  },
+);
