@@ -229,8 +229,11 @@ export function PortfolioSite({
             href={resume ? "/?mode=creative" : "/?mode=recruiter"}
             onClick={switchMode}
           >
-            <i />
-            {resume ? "Creative Mode" : "Recruiter Mode"}
+            <i aria-hidden="true" />
+            <span className="switch-label">
+              <span className={resume ? undefined : "inactive"}>Creative Mode</span>
+              <span className={resume ? "inactive" : undefined}>Recruiter Mode</span>
+            </span>
           </a>
         </div>
       </header>

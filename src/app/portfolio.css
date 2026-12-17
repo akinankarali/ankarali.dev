@@ -97,6 +97,17 @@ body:has(.case-page)::before {
 .switch {
   gap: 10px;
   padding-block: 10px;
+  flex-wrap: nowrap;
+}
+.switch-label {
+  display: grid;
+  white-space: nowrap;
+}
+.switch-label > span {
+  grid-area: 1 / 1;
+}
+.switch-label > .inactive {
+  visibility: hidden;
 }
 .switch i {
   background: #deded7;
@@ -546,8 +557,7 @@ body:has(.case-page)::before {
 .mast nav a:is([aria-current], :hover, :focus-visible):after {
   transform: scaleX(1);
 }
-.folio .primary:active,
-.switch:active {
+.folio .primary:active {
   translate: 0 1px;
 }
 .sheet dt {
