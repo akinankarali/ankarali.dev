@@ -81,18 +81,44 @@ body:has(.case-page)::before {
   font-weight: 520;
 }
 .mast .brand {
+  position: relative;
   gap: 9px;
   font-size: 23px;
   font-weight: 740;
   letter-spacing: -0.065em;
 }
-.brand b {
-  color: var(--signal);
-  font: 36px/1 Arial;
-  transition: transform 0.4s;
+.brand-mark {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 36px;
 }
-.brand:hover b {
-  transform: rotate(90deg);
+.brand-mark svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.brand-tooltip {
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  left: 0;
+  width: max-content;
+  max-width: min(250px, 85vw);
+  padding: 10px 13px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 6px 18px #191a1914;
+  font-size: 13px;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+.brand-tooltip strong,
+.brand-tooltip em {
+  display: block;
 }
 .switch {
   gap: 10px;
@@ -442,6 +468,9 @@ body:has(.case-page)::before {
   border: 0;
 }
 @media (max-width: 980px) {
+  .brand-mark {
+    width: 44px;
+  }
   .mast > div {
     width: 93%;
   }
@@ -487,10 +516,10 @@ body:has(.case-page)::before {
 @media (max-width: 700px) {
   .mast .brand {
     font-size: 19px;
-    gap: 5px;
   }
-  .brand b {
-    font-size: 28px;
+  .brand-mark {
+    width: 36px;
+    height: 28px;
   }
   .mast .switch {
     font-size: 13px;

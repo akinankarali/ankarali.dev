@@ -31,7 +31,6 @@ export const metadata: Metadata = {
       "High-traffic products, banking micro-frontends and products built from scratch.",
   },
   robots: { index: true, follow: true },
-  icons: { icon: "/favicon.ico" },
 };
 
 export const viewport: Viewport = {

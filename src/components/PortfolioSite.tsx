@@ -9,6 +9,7 @@ import {
   KineticTitle,
 } from "./Creative";
 import Link from "next/link";
+import { BrandLink } from "./BrandLink";
 import Image from "next/image";
 import { flushSync } from "react-dom";
 import { useEffect, useState, useRef } from "react";
@@ -16,6 +17,7 @@ import type { PortfolioContent } from "@/types/portfolio";
 
 type PortfolioSiteProps = {
   content: PortfolioContent;
+  brandSvg: string;
   initialRecruiterMode: boolean;
 };
 
@@ -60,6 +62,7 @@ const cases: Record<string, string> = {
 
 export function PortfolioSite({
   content: c,
+  brandSvg,
   initialRecruiterMode,
 }: PortfolioSiteProps) {
   const desired = useRef(initialRecruiterMode);
@@ -67,7 +70,9 @@ export function PortfolioSite({
   const [resume, setResume] = useState(initialRecruiterMode);
   useEffect(() => {
     function restore() {
-      const mode = new URL(location.href).searchParams.get("mode");
+      const mode =
+        new URL(location.href).searchParams.get("mode") ??
+        window.history.state?.portfolioMode;
       transition.current?.skipTransition();
       desired.current = mode ? mode === "recruiter" : initialRecruiterMode;
       setResume(desired.current);
@@ -82,6 +87,45 @@ export function PortfolioSite({
       (resume ? "recruiter" : "creative") +
       "; Path=/; Max-Age=2592000; SameSite=Lax";
   }, [resume]);
+
+  function navigateWithinPage(event: React.MouseEvent<HTMLDivElement>) {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    const link = (event.target as Element).closest<HTMLAnchorElement>(
+      'a[href^="#"]',
+    );
+    if (!link || link.hasAttribute("download") || link.target) return;
+    const target = document.getElementById(link.hash.slice(1));
+    if (!target) return;
+    event.preventDefault();
+
+    const url = new URL(location.href);
+    if (url.hash || url.searchParams.has("mode")) {
+      url.hash = "";
+      url.searchParams.delete("mode");
+      window.history.replaceState(
+        { portfolioMode: resume ? "recruiter" : "creative" },
+        "",
+        url,
+      );
+    }
+
+    if (target.id === "top") {
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    // Match native fragment navigation: move the keyboard starting point too.
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView();
+  }
 
   function switchMode(e: React.MouseEvent<HTMLAnchorElement>) {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
@@ -214,15 +258,17 @@ export function PortfolioSite({
     </section>
   );
   return (
-    <div className={resume ? "folio resume" : "folio creative"} id="top">
+    <div
+      className={resume ? "folio resume" : "folio creative"}
+      id="top"
+      onClick={navigateWithinPage}
+    >
       <a className="skip-link" href="#main">
         Skip to content
       </a>
       <header className="mast">
         <div>
-          <a className="brand" href="#top">
-            <b aria-hidden="true">✳</b> ankarali.dev
-          </a>
+          <BrandLink svg={brandSvg} creative={!resume} />
           <Sections resume={resume} />
           <a
             className="switch"
@@ -231,8 +277,12 @@ export function PortfolioSite({
           >
             <i aria-hidden="true" />
             <span className="switch-label">
-              <span className={resume ? undefined : "inactive"}>Creative Mode</span>
-              <span className={resume ? "inactive" : undefined}>Recruiter Mode</span>
+              <span className={resume ? undefined : "inactive"}>
+                Creative Mode
+              </span>
+              <span className={resume ? "inactive" : undefined}>
+                Recruiter Mode
+              </span>
             </span>
           </a>
         </div>
@@ -349,27 +399,45 @@ function Sections({ resume }: { resume: boolean }) {
     let frame = 0;
     function measure() {
       frame = 0;
-      const edge = 150;
+      const edge =
+        parseFloat(
+          getComputedStyle(document.documentElement).scrollPaddingTop,
+        ) + 2;
+      const headerBottom = nav.closest(".mast")!.getBoundingClientRect().bottom;
+      const atEnd =
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 2;
       const items = targets.map((t) => ({
         ...t,
-        top: t.section.getBoundingClientRect().top,
+        bounds: t.section.getBoundingClientRect(),
       }));
       let current: (typeof items)[number] | undefined = items
-        .filter((t) => t.top <= edge)
-        .sort((a, b) => b.top - a.top)[0];
-      if (
-        !resume &&
-        window.innerHeight + window.scrollY >=
-          document.documentElement.scrollHeight - 2
-      )
-        current = items[items.length - 1];
-      else if (location.hash) {
-        const selected = items.find(
-          (t) => t.link.hash === location.hash && Math.abs(t.top - edge) < 100,
+        .filter(
+          ({ bounds }) => bounds.top <= edge && bounds.bottom > headerBottom,
+        )
+        .sort((a, b) => b.bounds.top - a.bounds.top)[0];
+      if (atEnd) {
+        const visible = items.filter(
+          ({ bounds }) =>
+            bounds.bottom > headerBottom && bounds.top < window.innerHeight,
         );
-        if (selected) current = selected;
+        // A short final section may be visible without reaching the reading line.
+        current =
+          visible.find(
+            ({ section, link }) =>
+              section === document.activeElement || link.hash === location.hash,
+          ) ??
+          visible.find(
+            ({ link }) => link.hash === (resume ? "#projects" : "#contact"),
+          ) ??
+          current;
       }
       if (window.scrollY < 2) current = undefined;
+      if (
+        nav.querySelector('[aria-current="location"]') ===
+        (current?.link ?? null)
+      )
+        return;
       for (const { link } of items) {
         if (link === current?.link)
           link.setAttribute("aria-current", "location");
@@ -384,10 +452,12 @@ function Sections({ resume }: { resume: boolean }) {
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("portfolio-ready", schedule);
     window.addEventListener("hashchange", schedule);
+    document.addEventListener("focusin", schedule);
     return () => {
       observer.disconnect();
       window.removeEventListener("portfolio-ready", schedule);
       window.removeEventListener("hashchange", schedule);
+      document.removeEventListener("focusin", schedule);
       window.removeEventListener("scroll", schedule);
       cancelAnimationFrame(frame);
     };
