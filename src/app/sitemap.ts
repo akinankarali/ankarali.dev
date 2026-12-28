@@ -1,15 +1,17 @@
 import type { MetadataRoute } from "next";
 import { getPortfolioContent } from "@/lib/firebase/server";
+import { siteUrl, workPath } from "@/lib/seo";
+
+export const revalidate = 60;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.ankarali.dev";
-  const content = await getPortfolioContent();
+  const { projects } = await getPortfolioContent();
+  const slugs = new Set(projects.map(({ slug }) => slug).filter(Boolean));
+
   return [
-    { url: baseUrl, changeFrequency: "monthly", priority: 1 },
-    ...content.projects.map((project) => ({
-      url: `${baseUrl}/work/${project.slug}`,
-      changeFrequency: "monthly" as const,
-      priority: 0.8,
+    { url: siteUrl.origin },
+    ...Array.from(slugs, (slug) => ({
+      url: new URL(workPath(slug), siteUrl).href,
     })),
   ];
 }

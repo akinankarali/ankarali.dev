@@ -3,6 +3,7 @@ import { ProjectPoster, WorkDiagram } from "@/components/ProjectArt";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPortfolioContent } from "@/lib/firebase/server";
+import { siteName, socialImage, workPath } from "@/lib/seo";
 
 export const revalidate = 60;
 
@@ -17,10 +18,28 @@ export async function generateMetadata({
 
   if (!project) return {};
 
+  const path = workPath(project.slug);
+  const title = `${project.title} | ${siteName}`;
+
   return {
     title: project.title,
     description: project.summary,
-    alternates: { canonical: `/work/${project.slug}` },
+    alternates: { canonical: path },
+    openGraph: {
+      type: "article",
+      locale: "en_US",
+      url: path,
+      siteName,
+      title,
+      description: project.summary,
+      images: [socialImage],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description: project.summary,
+      images: [socialImage],
+    },
   };
 }
 

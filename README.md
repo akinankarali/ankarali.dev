@@ -14,10 +14,11 @@ The public site combines a modern, content-first portfolio with a restrained lat
 
 ## Local setup
 
-1. Install dependencies with `npm install`.
-2. Copy `.env.example` to `.env.local` and fill the existing Firebase web-app values.
-3. Run `npm run dev`.
-4. Visit `http://localhost:3000` and `http://localhost:3000/admin`.
+1. Use Node.js 26 LTS. With nvm, run `nvm install` and `nvm use`.
+2. Install dependencies with `npm ci`.
+3. Copy `.env.example` to `.env.local` and fill the existing Firebase web-app values.
+4. Run `npm run dev`.
+5. Visit `http://localhost:3000` and `http://localhost:3000/admin`.
 
 The public site falls back to the CV-derived seed content when Firebase is not configured or the `portfolio/main` document does not exist.
 
